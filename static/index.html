@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Quota Hub · 额度监控中心</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-elev: #121722;
+      --bg-card: #161c2a;
+      --bg-card-hover: #1b2234;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #eef2ff;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.15);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.15);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.15);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.15);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 15% 0%, rgba(99, 102, 241, 0.12), transparent 35%),
+                  radial-gradient(circle at 85% 0%, rgba(6, 182, 212, 0.08), transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
+    }
+
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover { background: var(--bg-card-hover); border-color: rgba(255,255,255,0.22); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #4f46e5; border-color: #4f46e5; }
+    .btn-danger { color: #fda4af; border-color: rgba(244, 63, 94, 0.25); }
+    .btn-danger:hover { background: var(--red-soft); border-color: var(--red); }
+
+    /* KPI Summary */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-label { font-size: 12px; color: var(--text-dim); }
+    .kpi-value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab:hover { color: var(--text); border-color: var(--border-strong); }
+    .tab.active {
+      background: var(--accent-soft);
+      border-color: rgba(99, 102, 241, 0.5);
+      color: #c7d2fe;
+      font-weight: 600;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .input, .select {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--accent); }
+
+    /* Account Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 420px) {
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+      position: relative;
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .card.best-card {
+      border-color: rgba(16, 185, 129, 0.45);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.15);
+    }
+
+    .card.stale-card {
+      opacity: 0.72;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .acc-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-online { background: var(--green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
+    .dot-stale { background: var(--text-muted); }
+    .dot-warn { background: var(--amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.7); }
+    .dot-err { background: var(--red); box-shadow: 0 0 8px rgba(244, 63, 94, 0.7); }
+
+    .acc-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .acc-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .badge-antigravity { background: var(--accent-soft); color: #a5b4fc; }
+    .badge-codex { background: var(--green-soft); color: #6ee7b7; }
+    .badge-claude { background: var(--amber-soft); color: #fcd34d; }
+    .badge-other { background: var(--purple-soft); color: #d8b4fe; }
+    .badge-best { background: var(--green-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+    .badge-stale { background: rgba(100,116,139,0.2); color: #94a3b8; }
+
+    .card-delete {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 13px;
+      opacity: 0.55;
+      transition: all 0.15s;
+    }
+    .card-delete:hover { opacity: 1; color: var(--red); background: var(--red-soft); }
+
+    /* Quota bars */
+    .quota-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .quota-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quota-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+    }
+
+    .quota-name {
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .quota-win-tag {
+      font-size: 11px;
+      color: var(--text-dim);
+      background: rgba(255,255,255,0.06);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .quota-nums {
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .rem-strong { font-weight: 700; }
+    .used-dim { font-size: 11px; color: var(--text-muted); }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .fill-ok { background: linear-gradient(90deg, #10b981, #34d399); }
+    .fill-warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .fill-crit { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+
+    .quota-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Sparkline */
+    .spark-wrap {
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .spark-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .spark-svg {
+      width: 140px;
+      height: 26px;
+      overflow: visible;
+    }
+
+    /* Empty state */
+    .empty-box {
+      background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--text-dim);
+    }
+
+    .empty-box h3 { color: var(--text); margin-bottom: 8px; font-size: 18px; }
+    .empty-box p { font-size: 13px; margin-bottom: 18px; }
+
+    /* Login overlay */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 14, 20, 0.92);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .login-overlay.show { display: flex; }
+
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+    }
+
+    .login-card h2 { font-size: 20px; margin-bottom: 6px; }
+    .login-card p { font-size: 13px; color: var(--text-dim); margin-bottom: 18px; }
+    .login-card .input { width: 100%; padding: 10px 12px; margin-bottom: 12px; }
+    .login-card .btn { width: 100%; justify-content: center; padding: 10px; }
+    .err-msg { color: #fb7185; font-size: 12px; margin-bottom: 10px; min-height: 18px; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    pre {
+      background: #090c12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 12px;
+      color: #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      margin: 10px 0 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">Q</div>
+        <div>
+          <h1>Agent Quota Hub</h1>
+          <p>多账号 5 小时 &amp; 7 天额度实时监控 · tk.linyefan.com</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="live-pill">
+          <span class="pulse-dot"></span>
+          <span id="last-sync-text">加载中...</span>
+        </div>
+        <button class="btn" onclick="loadStatus(true)">刷新</button>
+        <button class="btn btn-primary" onclick="openDocs()">API 接入</button>
+        <button class="btn" id="logout-btn" style="display:none" onclick="doLogout()">退出</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">账号状态 (在线 / 总数)</div>
+        <div class="kpi-value" id="kpi-online">-</div>
+        <div class="kpi-sub" id="kpi-stale">离线或超时: -</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">5 小时平均剩余</div>
+        <div class="kpi-value" id="kpi-5h">-</div>
+        <div class="kpi-sub">所有上报账号均值</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">7 天平均剩余</div>
+        <div class="kpi-value" id="kpi-7d">-</div>
+        <div class="kpi-sub">周期剩余均值</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">当前最推荐账号</div>
+        <div class="kpi-value" id="kpi-best" style="font-size:20px; padding-top:4px;">-</div>
+        <div class="kpi-sub" id="kpi-best-sub">按在线且剩余最高优先</div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="tabs" id="agent-tabs">
+        <button class="tab active" data-agent="all" onclick="setAgentFilter('all')">全部</button>
+        <button class="tab" data-agent="antigravity" onclick="setAgentFilter('antigravity')">Antigravity</button>
+        <button class="tab" data-agent="codex" onclick="setAgentFilter('codex')">Codex</button>
+        <button class="tab" data-agent="claude" onclick="setAgentFilter('claude')">Claude</button>
+      </div>
+      <div class="controls">
+        <input class="input" id="search-input" type="search" placeholder="搜索账号 / 备注 / 主机..." oninput="renderAccounts()" />
+        <select class="select" id="status-filter" onchange="renderAccounts()">
+          <option value="all">全部状态</option>
+          <option value="online">仅在线</option>
+          <option value="warning">仅预警 (≥80%)</option>
+          <option value="stale">仅离线</option>
+        </select>
+        <select class="select" id="sort-select" onchange="renderAccounts()">
+          <option value="5h_desc">按 5h 剩余最多</option>
+          <option value="7d_desc">按 7d 剩余最多</option>
+          <option value="recent">按最近更新</option>
+          <option value="name">按名称排序</option>
+        </select>
+      </div>
+    </section>
+
+    <main id="cards-container"></main>
+  </div>
+
+  <!-- Login Overlay -->
+  <div class="login-overlay" id="login-overlay">
+    <form class="login-card" onsubmit="submitLogin(event)">
+      <h2>访问验证</h2>
+      <p>请输入面板访问密码以查看多账号额度。</p>
+      <input class="input" id="login-password" type="password" placeholder="输入访问密码" autocomplete="current-password" required />
+      <div class="err-msg" id="login-error"></div>
+      <button class="btn btn-primary" type="submit">进入监控面板</button>
+    </form>
+  </div>
+
+  <!-- API Docs Modal -->
+  <div class="modal-overlay" id="docs-modal" onclick="if(event.target===this) closeDocs()">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>30 秒主动推送 API 接入文档</h3>
+        <button class="btn" onclick="closeDocs()">关闭</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-dim);margin-bottom:8px;">
+        上报接口：<code>POST https://tk.linyefan.com/api/v1/report</code><br/>
+        鉴权请求头：<code>Authorization: Bearer &lt;你的 PUSH_TOKEN&gt;</code><br/>
+        支持单账号对象，也支持 <code>{"accounts": [...]}</code> 一次批量推送多个账号。超过 90 秒未上报自动标为离线。
+      </p>
+      <div style="font-size:12px;color:var(--text-dim);font-weight:600;">单账号推送示例 (curl)</div>
+      <pre>curl -X POST https://tk.linyefan.com/api/v1/report \
+  -H "Authorization: Bearer YOUR_PUSH_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "account_id": "ag-main",
+    "label": "反重力主力号",
+    "agent": "antigravity",
+    "host": "macbook-pro",
+    "quotas": [
+      { "window": "5h", "used_percent": 32.5, "reset_at": "2026-12-03T05:00:00+08:00" },
+      { "window": "7d", "used_percent": 18.0, "reset_at": "2026-12-09T00:00:00+08:00" }
+    ]
+  }'</pre>
+      <div style="font-size:12px;color:var(--text-dim);font-weight:600;">多账号批量推送示例 (Antigravity + Codex 统一上报)</div>
+      <pre>{
+  "accounts": [
+    {
+      "account_id": "ag-01",
+      "label": "反重力 #1",
+      "agent": "antigravity",
+      "quota_5h": { "used_percent": 24, "reset_at": "2026-12-03T05:30:00+08:00" },
+      "quota_7d": { "used_percent": 15, "reset_at": "2026-12-09T00:00:00+08:00" }
+    },
+    {
+      "account_id": "codex-01",
+      "label": "Codex 主号",
+      "agent": "codex",
+      "quota_5h": { "used_percent": 65, "reset_at": "2026-12-03T04:15:00+08:00" },
+      "quota_7d": { "used_percent": 41, "reset_at": "2026-12-08T12:00:00+08:00" }
+    }
+  ]
+}</pre>
+    </div>
+  </div>
+
+  <script>
+    let snapshot = null;
+    let agentFilter = "all";
+    let authRequired = false;
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtAge(sec) {
+      if (sec < 5) return "刚刚";
+      if (sec < 60) return `${sec}秒前`;
+      const m = Math.floor(sec / 60);
+      if (m < 60) return `${m}分钟前`;
+      const h = Math.floor(m / 60);
+      if (h < 24) return `${h}小时前`;
+      return `${Math.floor(h / 24)}天前`;
+    }
+
+    function fmtResetCountdown(iso) {
+      if (!iso) return "";
+      const target = Date.parse(iso);
+      if (Number.isNaN(target)) return `重置: ${iso}`;
+      const diffSec = Math.floor((target - Date.now()) / 1000);
+      if (diffSec <= 0) return "即将重置";
+      const d = Math.floor(diffSec / 86400);
+      const h = Math.floor((diffSec % 86400) / 3600);
+      const m = Math.floor((diffSec % 3600) / 60);
+      if (d > 0) return `${d}天${h}小时后重置`;
+      if (h > 0) return `${h}小时${m}分后重置`;
+      return `${Math.max(1, m)}分钟后重置`;
+    }
+
+    function agentBadgeClass(agent) {
+      const a = (agent || "").toLowerCase();
+      if (a.includes("anti") || a.includes("agy") || a.includes("gemini")) return "badge-antigravity";
+      if (a.includes("codex") || a.includes("openai") || a.includes("gpt")) return "badge-codex";
+      if (a.includes("claude") || a.includes("anthropic")) return "badge-claude";
+      return "badge-other";
+    }
+
+    function matchAgentTab(agent, tab) {
+      if (tab === "all") return true;
+      const a = (agent || "").toLowerCase();
+      if (tab === "antigravity") return a.includes("anti") || a.includes("agy") || a.includes("gemini");
+      if (tab === "codex") return a.includes("codex") || a.includes("openai") || a.includes("gpt");
+      if (tab === "claude") return a.includes("claude") || a.includes("anthropic");
+      return a === tab;
+    }
+
+    function barClass(usedPct) {
+      if (usedPct >= 85) return "fill-crit";
+      if (usedPct >= 60) return "fill-warn";
+      return "fill-ok";
+    }
+
+    function remColor(usedPct) {
+      if (usedPct >= 85) return "#fb7185";
+      if (usedPct >= 60) return "#fbbf24";
+      return "#34d399";
+    }
+
+    function buildSparkline(points) {
+      if (!points || points.length < 2) {
+        return `<span class="spark-label">暂无历史曲线</span>`;
+      }
+      const vals = points.map(p => (p.w5h !== null && p.w5h !== undefined) ? p.w5h : 0);
+      const w = 140, h = 26, pad = 2;
+      const step = (w - pad * 2) / Math.max(1, vals.length - 1);
+      const coords = vals.map((v, i) => {
+        const x = pad + i * step;
+        const y = h - pad - ((Math.max(0, Math.min(100, v)) / 100) * (h - pad * 2));
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      const lastV = vals[vals.length - 1];
+      const stroke = lastV >= 85 ? "#f43f5e" : (lastV >= 60 ? "#f59e0b" : "#10b981");
+      return `
+        <span class="spark-label">24h 5h用量趋势</span>
+        <svg class="spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+          <polyline fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
+        </svg>
+      `;
+    }
+
+    function setAgentFilter(tab) {
+      agentFilter = tab;
+      document.querySelectorAll("#agent-tabs .tab").forEach(el => {
+        el.classList.toggle("active", el.dataset.agent === tab);
+      });
+      renderAccounts();
+    }
+
+    function renderKPIs(data) {
+      const s = data.summary;
+      document.getElementById("kpi-online").innerHTML =
+        `<span style="color:var(--green)">${s.online}</span> <span style="font-size:16px;color:var(--text-muted)">/ ${s.total}</span>`;
+      document.getElementById("kpi-stale").textContent =
+        `离线: ${s.stale} · 预警(≥80%): ${s.warning}`;
+      document.getElementById("kpi-5h").textContent =
+        s.avg_5h_remaining !== null ? `${s.avg_5h_remaining}%` : "-";
+      document.getElementById("kpi-7d").textContent =
+        s.avg_7d_remaining !== null ? `${s.avg_7d_remaining}%` : "-";
+
+      if (s.best_account) {
+        document.getElementById("kpi-best").textContent = s.best_account.label;
+        const r5 = s.best_account.w5h_remaining !== null ? `5h剩 ${s.best_account.w5h_remaining}%` : "";
+        const r7 = s.best_account.w7d_remaining !== null ? `7d剩 ${s.best_account.w7d_remaining}%` : "";
+        document.getElementById("kpi-best-sub").textContent = [r5, r7].filter(Boolean).join(" · ") || "在线可用";
+      } else {
+        document.getElementById("kpi-best").textContent = "暂无在线";
+        document.getElementById("kpi-best-sub").textContent = "等待 30 秒心跳上报";
+      }
+    }
+
+    function renderAccounts() {
+      const container = document.getElementById("cards-container");
+      if (!snapshot) return;
+
+      const q = (document.getElementById("search-input").value || "").trim().toLowerCase();
+      const statusF = document.getElementById("status-filter").value;
+      const sortBy = document.getElementById("sort-select").value;
+      const bestId = snapshot.summary?.best_account?.account_id || "";
+
+      let list = snapshot.accounts.filter(acc => {
+        if (!matchAgentTab(acc.agent, agentFilter)) return false;
+        if (statusF === "online" && !acc.online) return false;
+        if (statusF === "stale" && acc.online) return false;
+        if (statusF === "warning" && !acc.warning) return false;
+        if (q) {
+          const hay = `${acc.label} ${acc.account_id} ${acc.agent} ${acc.host} ${acc.note}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sortBy === "5h_desc") {
+          if (a.online !== b.online) return a.online ? -1 : 1;
+          return (b.w5h_remaining ?? -1) - (a.w5h_remaining ?? -1);
+        }
+        if (sortBy === "7d_desc") {
+          if (a.online !== b.online) return a.online ? -1 : 1;
+          return (b.w7d_remaining ?? -1) - (a.w7d_remaining ?? -1);
+        }
+        if (sortBy === "recent") return a.age_seconds - b.age_seconds;
+        return a.label.localeCompare(b.label);
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="empty-box">
+            <h3>暂无匹配的账号额度数据</h3>
+            <p>使用本地 30 秒推送脚本或 curl 向 <code>POST /api/v1/report</code> 发送数据后，这里将实时显示。</p>
+            <button class="btn btn-primary" onclick="openDocs()">查看 API 接入示例</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `<div class="cards-grid">${list.map(acc => {
+        const isBest = acc.account_id === bestId && acc.online;
+        const dotCls = !acc.online ? "dot-stale" : (acc.status === "error" || acc.status === "limited" ? "dot-err" : (acc.warning ? "dot-warn" : "dot-online"));
+        const quotasHtml = (acc.quotas || []).map(qt => {
+          const used = Number(qt.used_percent ?? 0);
+          const rem = Number(qt.remaining_percent ?? (100 - used));
+          const rawDetail = (qt.used !== undefined && qt.limit !== undefined)
+            ? `${qt.used} / ${qt.limit}${qt.unit ? " " + qt.unit : ""}`
+            : `已用 ${used.toFixed(1)}%`;
+          const resetStr = fmtResetCountdown(qt.reset_at);
+          return `
+            <div class="quota-item">
+              <div class="quota-row-top">
+                <span class="quota-name">
+                  ${esc(qt.label || qt.window)}
+                  <span class="quota-win-tag">${esc(qt.window)}</span>
+                </span>
+                <span class="quota-nums">
+                  <span class="rem-strong" style="color:${remColor(used)}">剩 ${rem.toFixed(1)}%</span>
+                  <span class="used-dim">已用 ${used.toFixed(1)}%</span>
+                </span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill ${barClass(used)}" style="width:${Math.min(100, Math.max(0, used))}%"></div>
+              </div>
+              <div class="quota-meta">
+                <span>${esc(rawDetail)}</span>
+                <span>${esc(resetStr)}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <article class="card ${isBest ? "best-card" : ""} ${!acc.online ? "stale-card" : ""}">
+            <div class="card-head">
+              <div>
+                <div class="acc-title-row">
+                  <span class="status-dot ${dotCls}" title="${acc.online ? "在线" : "离线/超时"}"></span>
+                  <span class="acc-name">${esc(acc.label)}</span>
+                  <span class="badge ${agentBadgeClass(acc.agent)}">${esc(acc.agent || "agent")}</span>
+                  ${isBest ? `<span class="badge badge-best">推荐</span>` : ""}
+                  ${!acc.online ? `<span class="badge badge-stale">离线</span>` : ""}
+                </div>
+                <div class="acc-sub">
+                  <span>ID: ${esc(acc.account_id)}</span>
+                  ${acc.host ? `<span>· ${esc(acc.host)}</span>` : ""}
+                  <span>· ${fmtAge(acc.age_seconds)}</span>
+                </div>
+                ${acc.note ? `<div class="acc-sub" style="color:var(--text-dim)">${esc(acc.note)}</div>` : ""}
+              </div>
+              <button class="card-delete" title="删除此账号" onclick="removeAccount('${esc(acc.account_id)}')">✕</button>
+            </div>
+            <div class="quota-list">${quotasHtml || '<div style="font-size:12px;color:var(--text-muted)">未上报额度窗口</div>'}</div>
+            <div class="spark-wrap">${buildSparkline(acc.sparkline)}</div>
+          </article>
+        `;
+      }).join("")}</div>`;
+    }
+
+    async function loadStatus(manual = false) {
+      try {
+        const res = await fetch("/api/v1/status", { credentials: "same-origin" });
+        if (res.status === 401) {
+          showLogin();
+          return;
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        snapshot = await res.json();
+        renderKPIs(snapshot);
+        renderAccounts();
+        const t = new Date();
+        const hh = String(t.getHours()).padStart(2, "0");
+        const mm = String(t.getMinutes()).padStart(2, "0");
+        const ss = String(t.getSeconds()).padStart(2, "0");
+        document.getElementById("last-sync-text").textContent = `已同步 ${hh}:${mm}:${ss}`;
+      } catch (e) {
+        document.getElementById("last-sync-text").textContent = "同步失败，稍后重试";
+      }
+    }
+
+    async function removeAccount(id) {
+      if (!confirm(`确定删除账号 "${id}" 及其历史记录？`)) return;
+      const res = await fetch(`/api/v1/accounts/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        credentials: "same-origin"
+      });
+      if (res.ok) loadStatus(true);
+    }
+
+    function showLogin() {
+      document.getElementById("login-overlay").classList.add("show");
+      document.getElementById("login-password").focus();
+    }
+
+    async function submitLogin(e) {
+      e.preventDefault();
+      const pwd = document.getElementById("login-password").value;
+      const errEl = document.getElementById("login-error");
+      errEl.textContent = "";
+      const res = await fetch("/api/v1/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ password: pwd })
+      });
+      if (res.ok) {
+        document.getElementById("login-overlay").classList.remove("show");
+        document.getElementById("logout-btn").style.display = "inline-flex";
+        loadStatus(true);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        errEl.textContent = d.error || "密码错误";
+      }
+    }
+
+    async function doLogout() {
+      await fetch("/api/v1/logout", { method: "POST", credentials: "same-origin" });
+      showLogin();
+    }
+
+    function openDocs() { document.getElementById("docs-modal").classList.add("show"); }
+    function closeDocs() { document.getElementById("docs-modal").classList.remove("show"); }
+
+    async function init() {
+      const meRes = await fetch("/api/v1/auth/me", { credentials: "same-origin" });
+      const me = await meRes.json().catch(() => ({ auth_required: false, authenticated: true }));
+      authRequired = !!me.auth_required;
+      if (authRequired) {
+        document.getElementById("logout-btn").style.display = "inline-flex";
+      }
+      if (authRequired && !me.authenticated) {
+        showLogin();
+      } else {
+        await loadStatus();
+      }
+      setInterval(() => {
+        if (!document.getElementById("login-overlay").classList.contains("show")) {
+          loadStatus();
+        }
+      }, 15000);
+    }
+
+    init();
+  </script>
+</body>
+</html>

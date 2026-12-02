@@ -1,0 +1,46 @@
+{
+  "accounts": [
+    {
+      "account_id": "antigravity-mac-main",
+      "label": "反重力主力号",
+      "agent": "antigravity",
+      "note": "本机主力开发账号",
+      "status": "ok",
+      "quotas": [
+        {
+          "window": "5h",
+          "label": "5小时额度",
+          "used_percent": 22.0,
+          "reset_at": "2026-12-03T05:00:00+08:00"
+        },
+        {
+          "window": "7d",
+          "label": "7天额度",
+          "used_percent": 14.5,
+          "reset_at": "2026-12-09T00:00:00+08:00"
+        }
+      ]
+    },
+    {
+      "account_id": "codex-mac-main",
+      "label": "Codex 主力号",
+      "agent": "codex",
+      "note": "Codex CLI / 辅助编码",
+      "status": "ok",
+      "quotas": [
+        {
+          "window": "5h",
+          "label": "5小时额度",
+          "used_percent": 35.0,
+          "reset_at": "2026-12-03T04:30:00+08:00"
+        },
+        {
+          "window": "7d",
+          "label": "7天额度",
+          "used_percent": 28.0,
+          "reset_at": "2026-12-08T18:00:00+08:00"
+        }
+      ]
+    }
+  ]
+}
