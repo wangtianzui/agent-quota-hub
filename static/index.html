@@ -910,17 +910,27 @@
       document.getElementById("login-password").focus();
     }
 
-    async function submitLogin(e) {
-      e.preventDefault();
-      const pwd = document.getElementById("login-password").value;
-      const errEl = document.getElementById("login-error");
-      errEl.textContent = "";
+    const SAVED_PWD_KEY = "qh_saved_pwd_v1";
+
+    async function tryLoginWithPassword(pwd, persist = true) {
       const res = await fetch("/api/v1/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         body: JSON.stringify({ password: pwd })
       });
+      if (res.ok && persist) {
+        try { localStorage.setItem(SAVED_PWD_KEY, pwd); } catch (_) {}
+      }
+      return res;
+    }
+
+    async function submitLogin(e) {
+      e.preventDefault();
+      const pwd = document.getElementById("login-password").value;
+      const errEl = document.getElementById("login-error");
+      errEl.textContent = "";
+      const res = await tryLoginWithPassword(pwd, true);
       if (res.ok) {
         document.getElementById("login-overlay").classList.remove("show");
         document.getElementById("logout-btn").style.display = "inline-flex";
@@ -932,6 +942,7 @@
     }
 
     async function doLogout() {
+      try { localStorage.removeItem(SAVED_PWD_KEY); } catch (_) {}
       await fetch("/api/v1/logout", { method: "POST", credentials: "same-origin" });
       showLogin();
     }
@@ -947,7 +958,19 @@
         document.getElementById("logout-btn").style.display = "inline-flex";
       }
       if (authRequired && !me.authenticated) {
-        showLogin();
+        let autoOk = false;
+        try {
+          const saved = localStorage.getItem(SAVED_PWD_KEY);
+          if (saved) {
+            const r = await tryLoginWithPassword(saved, false);
+            autoOk = r.ok;
+          }
+        } catch (_) {}
+        if (autoOk) {
+          await loadStatus();
+        } else {
+          showLogin();
+        }
       } else {
         await loadStatus();
       }

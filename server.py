@@ -492,8 +492,11 @@ def delete_account(account_id: str) -> bool:
             conn.close()
 
 
+SESSION_TTL_SECONDS = 400 * 86400  # 400 days (browser max), auto-refreshed on every visit
+
+
 def make_session_token() -> str:
-    exp = int(time.time()) + 30 * 86400
+    exp = int(time.time()) + SESSION_TTL_SECONDS
     payload = f"admin:{exp}"
     sig = hmac.new(SESSION_SECRET.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{payload}:{sig}"
@@ -597,12 +600,20 @@ class QuotaHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v1/auth/me":
+            authed = self._is_dashboard_authed()
+            extra = None
+            if authed and DASHBOARD_PASSWORD:
+                tok = make_session_token()
+                extra = {
+                    "Set-Cookie": f"qh_session={tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age={SESSION_TTL_SECONDS}; Secure"
+                }
             self._send_json(
                 200,
                 {
                     "auth_required": bool(DASHBOARD_PASSWORD),
-                    "authenticated": self._is_dashboard_authed(),
+                    "authenticated": authed,
                 },
+                extra_headers=extra,
             )
             return
 
@@ -652,7 +663,7 @@ class QuotaHandler(BaseHTTPRequestHandler):
                 self._send_json(401, {"error": "密码错误"})
                 return
             tok = make_session_token()
-            cookie_val = f"qh_session={tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000; Secure"
+            cookie_val = f"qh_session={tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age={SESSION_TTL_SECONDS}; Secure"
             self._send_json(200, {"ok": True}, extra_headers={"Set-Cookie": cookie_val})
             return
 
