@@ -7,4 +7,5 @@ __pycache__/
 *.pyc
 .DS_Store
 accounts.local.json
+accounts.extra.json
 pusher.log
